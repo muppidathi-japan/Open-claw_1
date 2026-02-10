@@ -184,9 +184,13 @@ export const configHandlers: GatewayRequestHandlers = {
       respond(
         false,
         undefined,
-        errorShape(ErrorCodes.INVALID_REQUEST, "invalid config", {
-          details: { issues: validated.issues },
-        }),
+        errorShape(
+          ErrorCodes.INVALID_REQUEST,
+          `invalid config: ${(validated.issues ?? []).slice(0, 3).join("; ") || "unknown validation error"}`,
+          {
+            details: { issues: validated.issues },
+          },
+        ),
       );
       return;
     }
@@ -287,9 +291,13 @@ export const configHandlers: GatewayRequestHandlers = {
       respond(
         false,
         undefined,
-        errorShape(ErrorCodes.INVALID_REQUEST, "invalid config", {
-          details: { issues: validated.issues },
-        }),
+        errorShape(
+          ErrorCodes.INVALID_REQUEST,
+          `invalid config: ${(validated.issues ?? []).slice(0, 3).join("; ") || "unknown validation error"}`,
+          {
+            details: { issues: validated.issues },
+          },
+        ),
       );
       return;
     }
@@ -384,9 +392,13 @@ export const configHandlers: GatewayRequestHandlers = {
       respond(
         false,
         undefined,
-        errorShape(ErrorCodes.INVALID_REQUEST, "invalid config", {
-          details: { issues: validated.issues },
-        }),
+        errorShape(
+          ErrorCodes.INVALID_REQUEST,
+          `invalid config: ${(validated.issues ?? []).slice(0, 3).join("; ") || "unknown validation error"}`,
+          {
+            details: { issues: validated.issues },
+          },
+        ),
       );
       return;
     }
