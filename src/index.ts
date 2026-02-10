@@ -452,10 +452,7 @@ export interface RAGConfig {
   minScore: number;
 }
 
-export function createRAGHandler(config: RAGConfig): HookHandler {
-  return async ({ message }) => {
-    if (!message) return { inject: null };
-
+    if (!message) return {};
     const query = message.content.slice(0, 500);
     
     return {
