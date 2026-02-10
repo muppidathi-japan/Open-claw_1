@@ -432,12 +432,9 @@ export class ContextInjector {
   /**
    * Format context for LLM consumption
    */
-  format(contexts: string[]): string {
-    if (contextContextForLLMs.length === 0) {
+    if (contexts.length === 0) {
       return '';
     }
-
-    return `## Retrieved Context\n${contexts.join('\n\n---\n\n')}`;
   }
 }
 
