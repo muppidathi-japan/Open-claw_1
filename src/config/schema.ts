@@ -492,8 +492,6 @@ const FIELD_HELP: Record<string, string> = {
   "tools.web.search.grok.inlineCitations":
     "Include inline citations in Grok response text as markdown links (default: false).",
   "tools.web.search.nimble.apiKey": "Nimble API key (fallback: NIMBLE_API_KEY env var).",
-  "tools.web.search.nimble.baseUrl":
-    "Nimble base URL override (default: https://sdk.nimbleway.com/v1/search).",
   "tools.web.fetch.enabled": "Enable the web_fetch tool (lightweight HTTP fetch).",
   "tools.web.fetch.maxChars": "Max characters returned by web_fetch (truncated).",
   "tools.web.fetch.maxCharsCap":
