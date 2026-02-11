@@ -186,7 +186,12 @@ export const configHandlers: GatewayRequestHandlers = {
         undefined,
         errorShape(
           ErrorCodes.INVALID_REQUEST,
-          `invalid config: ${(validated.issues ?? []).slice(0, 3).join("; ") || "unknown validation error"}`,
+          `invalid config: ${
+            (validated.issues ?? [])
+              .slice(0, 3)
+              .map((iss) => `${iss.path}: ${iss.message}`)
+              .join("; ") || "unknown validation error"
+          }`,
           {
             details: { issues: validated.issues },
           },
@@ -293,7 +298,12 @@ export const configHandlers: GatewayRequestHandlers = {
         undefined,
         errorShape(
           ErrorCodes.INVALID_REQUEST,
-          `invalid config: ${(validated.issues ?? []).slice(0, 3).join("; ") || "unknown validation error"}`,
+          `invalid config: ${
+            (validated.issues ?? [])
+              .slice(0, 3)
+              .map((iss) => `${iss.path}: ${iss.message}`)
+              .join("; ") || "unknown validation error"
+          }`,
           {
             details: { issues: validated.issues },
           },
@@ -394,7 +404,12 @@ export const configHandlers: GatewayRequestHandlers = {
         undefined,
         errorShape(
           ErrorCodes.INVALID_REQUEST,
-          `invalid config: ${(validated.issues ?? []).slice(0, 3).join("; ") || "unknown validation error"}`,
+          `invalid config: ${
+            (validated.issues ?? [])
+              .slice(0, 3)
+              .map((iss) => `${iss.path}: ${iss.message}`)
+              .join("; ") || "unknown validation error"
+          }`,
           {
             details: { issues: validated.issues },
           },
