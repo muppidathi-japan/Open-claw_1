@@ -38,6 +38,8 @@ import {
   applyXiaomiConfig,
   applyXiaomiProviderConfig,
   applyZaiConfig,
+  applyDigitalOceanGradientConfig,
+  applyDigitalOceanGradientProviderConfig,
   CLOUDFLARE_AI_GATEWAY_DEFAULT_MODEL_REF,
   QIANFAN_DEFAULT_MODEL_REF,
   KIMI_CODING_MODEL_REF,
@@ -61,7 +63,9 @@ import {
   setVercelAiGatewayApiKey,
   setXiaomiApiKey,
   setZaiApiKey,
+  setDigitalOceanGradientApiKey,
   ZAI_DEFAULT_MODEL_REF,
+  DIGITALOCEAN_GRADIENT_DEFAULT_MODEL_REF,
 } from "./onboard-auth.js";
 import { OPENCODE_ZEN_DEFAULT_MODEL } from "./opencode-zen-model-default.js";
 
@@ -79,7 +83,6 @@ export async function applyAuthChoiceApiProviders(
       "Model configured",
     );
   };
-
   let authChoice = params.authChoice;
   if (
     authChoice === "apiKey" &&
@@ -118,7 +121,6 @@ export async function applyAuthChoiceApiProviders(
       authChoice = "qianfan-api-key";
     }
   }
-
   if (authChoice === "openrouter-api-key") {
     const store = ensureAuthProfileStore(params.agentDir, {
       allowKeychainPrompt: false,
@@ -196,10 +198,8 @@ export async function applyAuthChoiceApiProviders(
     }
     return { config: nextConfig, agentModelOverride };
   }
-
   if (authChoice === "ai-gateway-api-key") {
     let hasCredential = false;
-
     if (
       !hasCredential &&
       params.opts?.token &&
@@ -248,7 +248,6 @@ export async function applyAuthChoiceApiProviders(
     }
     return { config: nextConfig, agentModelOverride };
   }
-
   if (authChoice === "cloudflare-ai-gateway-api-key") {
     let hasCredential = false;
     let accountId = params.opts?.cloudflareAiGatewayAccountId?.trim() ?? "";
@@ -347,10 +346,8 @@ export async function applyAuthChoiceApiProviders(
     }
     return { config: nextConfig, agentModelOverride };
   }
-
   if (authChoice === "moonshot-api-key") {
     let hasCredential = false;
-
     if (!hasCredential && params.opts?.token && params.opts?.tokenProvider === "moonshot") {
       await setMoonshotApiKey(normalizeApiKeyInput(params.opts.token), params.agentDir);
       hasCredential = true;
@@ -394,10 +391,8 @@ export async function applyAuthChoiceApiProviders(
     }
     return { config: nextConfig, agentModelOverride };
   }
-
   if (authChoice === "moonshot-api-key-cn") {
     let hasCredential = false;
-
     if (!hasCredential && params.opts?.token && params.opts?.tokenProvider === "moonshot") {
       await setMoonshotApiKey(normalizeApiKeyInput(params.opts.token), params.agentDir);
       hasCredential = true;
@@ -502,10 +497,8 @@ export async function applyAuthChoiceApiProviders(
     }
     return { config: nextConfig, agentModelOverride };
   }
-
   if (authChoice === "gemini-api-key") {
     let hasCredential = false;
-
     if (!hasCredential && params.opts?.token && params.opts?.tokenProvider === "google") {
       await setGeminiApiKey(normalizeApiKeyInput(params.opts.token), params.agentDir);
       hasCredential = true;
@@ -549,7 +542,6 @@ export async function applyAuthChoiceApiProviders(
     }
     return { config: nextConfig, agentModelOverride };
   }
-
   if (authChoice === "zai-api-key") {
     let hasCredential = false;
 
@@ -920,6 +912,85 @@ export async function applyAuthChoiceApiProviders(
       nextConfig = applied.config;
       agentModelOverride = applied.agentModelOverride ?? agentModelOverride;
     }
+    return { config: nextConfig, agentModelOverride };
+  }
+
+  if (authChoice === "digitalocean-gradient-api-key") {
+    const store = ensureAuthProfileStore(params.agentDir, {
+      allowKeychainPrompt: false,
+    });
+    const profileOrder = resolveAuthProfileOrder({
+      cfg: nextConfig,
+      store,
+      provider: "digitalocean",
+    });
+    const existingProfileId = profileOrder.find((profileId) => Boolean(store.profiles[profileId]));
+    const existingCred = existingProfileId ? store.profiles[existingProfileId] : undefined;
+    let profileId = "digitalocean:default";
+    let mode: "api_key" | "oauth" | "token" = "api_key";
+    let hasCredential = false;
+
+    if (existingProfileId && existingCred?.type) {
+      profileId = existingProfileId;
+      mode =
+        existingCred.type === "oauth"
+          ? "oauth"
+          : existingCred.type === "token"
+            ? "token"
+            : "api_key";
+      hasCredential = true;
+    }
+
+    if (!hasCredential && params.opts?.token && params.opts?.tokenProvider === "digitalocean") {
+      setDigitalOceanGradientApiKey(normalizeApiKeyInput(params.opts.token), params.agentDir);
+      hasCredential = true;
+    }
+
+    if (!hasCredential) {
+      const envKey = resolveEnvApiKey("digitalocean");
+      if (envKey) {
+        const useExisting = await params.prompter.confirm({
+          message: `Use existing DIGITALOCEAN_API_KEY from environment? ${formatApiKeyPreview(envKey.apiKey)}`,
+          initialValue: true,
+        });
+        if (useExisting) {
+          setDigitalOceanGradientApiKey(envKey.apiKey, params.agentDir);
+          hasCredential = true;
+        }
+      }
+    }
+
+    if (!hasCredential) {
+      const apiKey = await params.prompter.text({
+        message: "Enter DigitalOcean Gradient API key",
+        validate: validateApiKeyInput,
+      });
+      if (!apiKey || !apiKey.trim()) {
+        return { config: nextConfig };
+      }
+      setDigitalOceanGradientApiKey(normalizeApiKeyInput(apiKey), params.agentDir);
+    }
+
+    nextConfig = applyDigitalOceanGradientProviderConfig(nextConfig);
+    nextConfig = applyAuthProfileConfig(nextConfig, { profileId, provider: "digitalocean", mode });
+
+    if (params.setDefaultModel) {
+      nextConfig = applyDigitalOceanGradientConfig(nextConfig);
+      agentModelOverride = DIGITALOCEAN_GRADIENT_DEFAULT_MODEL_REF;
+      await noteAgentModel(DIGITALOCEAN_GRADIENT_DEFAULT_MODEL_REF);
+    } else {
+      nextConfig = await applyDefaultModelChoice({
+        config: nextConfig,
+        setDefaultModel: false,
+        defaultModel: DIGITALOCEAN_GRADIENT_DEFAULT_MODEL_REF,
+        applyDefaultConfig: applyDigitalOceanGradientConfig,
+        applyProviderConfig: applyDigitalOceanGradientProviderConfig,
+        noteDefault: DIGITALOCEAN_GRADIENT_DEFAULT_MODEL_REF,
+        noteAgentModel,
+        prompter: params.prompter,
+      }).then((applied) => applied.config);
+    }
+
     return { config: nextConfig, agentModelOverride };
   }
 
