@@ -18,7 +18,10 @@ import {
 import { normalizeAgentId } from "../../routing/session-key.js";
 import { defaultRuntime } from "../../runtime.js";
 import { resolveSendPolicy } from "../../sessions/send-policy.js";
-import { normalizeSessionDeliveryFields } from "../../utils/delivery-context.js";
+import {
+  normalizeDeliveryContext,
+  normalizeSessionDeliveryFields,
+} from "../../utils/delivery-context.js";
 import {
   INTERNAL_MESSAGE_CHANNEL,
   isDeliverableMessageChannel,
@@ -237,6 +240,34 @@ export const agentHandlers: GatewayRequestHandlers = {
       resolvedGroupChannel = resolvedGroupChannel || inheritedGroup?.groupChannel;
       resolvedGroupSpace = resolvedGroupSpace || inheritedGroup?.groupSpace;
       const deliveryFields = normalizeSessionDeliveryFields(entry);
+      // Build explicit delivery context from request parameters (for cron/subagent announce).
+      // Only treat as explicit when a recipient is provided (not just channel), to avoid
+      // overwriting session routing from CLI calls that always include channel.
+      const explicitToRaw =
+        typeof request.replyTo === "string" && request.replyTo.trim()
+          ? request.replyTo.trim()
+          : typeof request.to === "string" && request.to.trim()
+            ? request.to.trim()
+            : undefined;
+      // Use the same effective channel/accountId as delivery routing
+      // (replyChannel/replyAccountId override base channel/accountId).
+      const explicitChannel =
+        typeof request.replyChannel === "string" && request.replyChannel.trim()
+          ? normalizeMessageChannel(request.replyChannel)
+          : request.channel;
+      const explicitAccountId =
+        request.replyAccountId !== undefined ? request.replyAccountId : request.accountId;
+
+      const explicitDeliveryContext =
+        explicitToRaw !== undefined
+          ? normalizeDeliveryContext({
+              channel: explicitChannel,
+              to: explicitToRaw,
+              accountId: explicitAccountId,
+              threadId: request.threadId,
+            })
+          : undefined;
+
       const nextEntry: SessionEntry = {
         sessionId,
         updatedAt: now,
@@ -246,10 +277,18 @@ export const agentHandlers: GatewayRequestHandlers = {
         systemSent: entry?.systemSent,
         sendPolicy: entry?.sendPolicy,
         skillsSnapshot: entry?.skillsSnapshot,
-        deliveryContext: deliveryFields.deliveryContext,
-        lastChannel: deliveryFields.lastChannel ?? entry?.lastChannel,
-        lastTo: deliveryFields.lastTo ?? entry?.lastTo,
-        lastAccountId: deliveryFields.lastAccountId ?? entry?.lastAccountId,
+        // Use explicit delivery context from request if provided (cron/subagent announce),
+        // otherwise fall back to session's stored delivery context
+        deliveryContext: explicitDeliveryContext ?? deliveryFields.deliveryContext,
+        lastChannel:
+          explicitDeliveryContext?.channel ?? deliveryFields.lastChannel ?? entry?.lastChannel,
+        lastTo: explicitDeliveryContext?.to ?? deliveryFields.lastTo ?? entry?.lastTo,
+        lastAccountId:
+          explicitDeliveryContext?.accountId ??
+          deliveryFields.lastAccountId ??
+          entry?.lastAccountId,
+        lastThreadId:
+          explicitDeliveryContext?.threadId ?? deliveryFields.lastThreadId ?? entry?.lastThreadId,
         modelOverride: entry?.modelOverride,
         providerOverride: entry?.providerOverride,
         label: labelValue,
