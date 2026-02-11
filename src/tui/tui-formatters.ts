@@ -6,11 +6,12 @@ export function resolveFinalAssistantText(params: {
   streamedText?: string | null;
 }) {
   const finalText = params.finalText ?? "";
-  if (finalText.trim()) {
+  // Remove trim() to preserve whitespace and formatting
+  if (finalText) {
     return finalText;
   }
   const streamedText = params.streamedText ?? "";
-  if (streamedText.trim()) {
+  if (streamedText) {
     return streamedText;
   }
   return "(no output)";
@@ -21,8 +22,9 @@ export function composeThinkingAndContent(params: {
   contentText?: string;
   showThinking?: boolean;
 }) {
-  const thinkingText = params.thinkingText?.trim() ?? "";
-  const contentText = params.contentText?.trim() ?? "";
+  // Preserve original text without trimming to maintain formatting
+  const thinkingText = params.thinkingText ?? "";
+  const contentText = params.contentText ?? "";
   const parts: string[] = [];
 
   if (params.showThinking && thinkingText) {
@@ -32,7 +34,8 @@ export function composeThinkingAndContent(params: {
     parts.push(contentText);
   }
 
-  return parts.join("\n\n").trim();
+  // Join with double newline but don't trim the result
+  return parts.join("\n\n");
 }
 
 /**
@@ -62,12 +65,14 @@ export function extractThinkingFromMessage(message: unknown): string {
       parts.push(rec.thinking);
     }
   }
-  return parts.join("\n").trim();
+  // Preserve newlines when joining thinking blocks
+  return parts.join("\n");
 }
 
 /**
  * Extract ONLY text content blocks from message (excludes thinking).
  * Model-agnostic: works for any model with text content blocks.
+ * IMPORTANT: Preserves all formatting including newlines for TUI display.
  */
 export function extractContentFromMessage(message: unknown): string {
   if (!message || typeof message !== "object") {
@@ -77,7 +82,8 @@ export function extractContentFromMessage(message: unknown): string {
   const content = record.content;
 
   if (typeof content === "string") {
-    return content.trim();
+    // Return content as-is without trimming to preserve all formatting
+    return content;
   }
 
   // Check for error BEFORE returning empty for non-array content
@@ -97,6 +103,7 @@ export function extractContentFromMessage(message: unknown): string {
     }
     const rec = block as Record<string, unknown>;
     if (rec.type === "text" && typeof rec.text === "string") {
+      // Preserve text blocks exactly as they are
       parts.push(rec.text);
     }
   }
@@ -110,12 +117,17 @@ export function extractContentFromMessage(message: unknown): string {
     }
   }
 
-  return parts.join("\n").trim();
+  // Join with newline to preserve structure between blocks
+  // Only trim the final result lightly to remove excessive trailing space
+  const result = parts.join("\n");
+  // Only trim trailing whitespace, preserve leading whitespace and all newlines
+  return result.replace(/[ \t]+$/gm, "");
 }
 
+// Rest of the file remains the same...
 function extractTextBlocks(content: unknown, opts?: { includeThinking?: boolean }): string {
   if (typeof content === "string") {
-    return content.trim();
+    return content;
   }
   if (!Array.isArray(content)) {
     return "";
@@ -142,8 +154,8 @@ function extractTextBlocks(content: unknown, opts?: { includeThinking?: boolean 
   }
 
   return composeThinkingAndContent({
-    thinkingText: thinkingParts.join("\n").trim(),
-    contentText: textParts.join("\n").trim(),
+    thinkingText: thinkingParts.join("\n"),
+    contentText: textParts.join("\n"),
     showThinking: opts?.includeThinking ?? false,
   });
 }
