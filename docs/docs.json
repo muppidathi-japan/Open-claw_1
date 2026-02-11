@@ -88,6 +88,10 @@
       "destination": "/providers/openrouter"
     },
     {
+      "source": "/poe",
+      "destination": "/providers/poe"
+    },
+    {
       "source": "/opencode",
       "destination": "/providers/opencode"
     },
@@ -1036,6 +1040,7 @@
                   "providers/anthropic",
                   "providers/openai",
                   "providers/openrouter",
+                  "providers/poe",
                   "providers/bedrock",
                   "providers/vercel-ai-gateway",
                   "providers/moonshot",
