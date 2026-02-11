@@ -23,6 +23,7 @@ import {
 } from "../../config/sessions.js";
 import { markdownToSignalTextChunks, type SignalTextStyleRange } from "../../signal/format.js";
 import { sendMessageSignal } from "../../signal/send.js";
+import { scrubPIIWithConfig } from "../privacy.js";
 import { throwIfAborted } from "./abort.js";
 import { normalizeReplyPayloadsForDelivery } from "./payloads.js";
 
@@ -314,8 +315,9 @@ export async function deliverOutboundPayloads(params: {
   };
   const normalizedPayloads = normalizeReplyPayloadsForDelivery(payloads);
   for (const payload of normalizedPayloads) {
+    const scrubbedText = scrubPIIWithConfig(payload.text ?? "");
     const payloadSummary: NormalizedOutboundPayload = {
-      text: payload.text ?? "",
+      text: scrubbedText,
       mediaUrls: payload.mediaUrls ?? (payload.mediaUrl ? [payload.mediaUrl] : []),
       channelData: payload.channelData,
     };
